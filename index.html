@@ -34,7 +34,6 @@
 </div>
 
 <script>
-// The circuit names are now obscured using Base64
 const quizData = [
     { corner: "Wall of Champions", key: "R2lsbGVzLVZpbGxlbmV1dmU=" },
     { corner: "La Caixa", key: "QmFyY2Vsb25hLUNhdGFsdW55YQ==" },
@@ -53,22 +52,32 @@ const quizData = [
     { corner: "Michael Schumacher S", key: "TsO8cmJ1cmdyaW5n" }
 ];
 
-// List of circuit names for the dropdown (Plain text is fine here as they are just options)
 const circuitOptions = [
     "Monaco", "Silverstone", "Portimao", "Interlagos", "Barcelona-Catalunya",
     "Paul Ricard", "Zandvoort", "Monza", "Imola", "Spa-Francorchamps",
     "Nürburgring", "Albert Park", "Gilles-Villeneuve", "Red Bull Ring", "Suzuka"
 ].sort();
 
+// --- SHUFFLE LOGIC ---
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+shuffle(quizData); // Mix up the questions every time the page loads
+// ---------------------
+
 const quizContainer = document.getElementById('quiz-form');
 
-// Build the quiz
 quizData.forEach((item, index) => {
     const div = document.createElement('div');
     div.className = 'question';
+    // We store the correct key in a data attribute to check it later
     div.innerHTML = `
         <span>${item.corner}</span>
-        <select id="q${index}">
+        <select id="q${index}" data-answer="${item.key}">
             <option value="">Choose...</option>
             ${circuitOptions.map(c => `<option value="${c}">${c}</option>`).join('')}
         </select>
@@ -78,16 +87,14 @@ quizData.forEach((item, index) => {
 
 function checkAnswers() {
     let score = 0;
-    
     quizData.forEach((item, index) => {
         const dropdown = document.getElementById(`q${index}`);
         const userChoice = dropdown.value;
+        const correctAnswer = dropdown.getAttribute('data-answer');
         
-        // Convert user selection to Base64 to compare with the key
-        // We use a helper to handle UTF-8 characters like the 'ü' in Nürburgring
         const encodedChoice = btoa(unescape(encodeURIComponent(userChoice)));
         
-        if (encodedChoice === item.key) {
+        if (encodedChoice === correctAnswer) {
             score++;
             dropdown.className = 'right';
         } else {
@@ -96,14 +103,8 @@ function checkAnswers() {
     });
 
     const resultDiv = document.getElementById('results');
-    resultDiv.innerText = `Final Score: ${score} / ${quizData.length}`;
-    
-    if(score === quizData.length) {
-        resultDiv.style.color = "#00ff41";
-        resultDiv.innerText += " - Perfect Lap!";
-    } else {
-        resultDiv.style.color = "#ff4b4b";
-    }
+    resultDiv.innerHTML = `Final Score: ${score} / ${quizData.length} <br> 
+    <button onclick="location.reload()" style="margin-top:10px; font-size:0.8em; background:#444;">Restart Quiz</button>`;
     
     window.scrollTo(0, document.body.scrollHeight);
 }
