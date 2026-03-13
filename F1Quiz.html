@@ -1,72 +1,111 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>F1 Classic Curves Quiz</title>
     <style>
-        body { font-family: sans-serif; background: #f4f4f4; padding: 20px; }
-        .container { max-width: 600px; background: white; padding: 20px; border-radius: 8px; margin: auto; }
-        h1 { color: #e10600; border-bottom: 2px solid #e10600; }
-        .question { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
-        select { padding: 5px; width: 200px; }
-        button { background: #e10600; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 4px; width: 100%; font-size: 1.1em; }
-        #results { margin-top: 20px; font-weight: bold; text-align: center; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1f1f1f; color: #fff; padding: 20px; }
+        .container { max-width: 700px; background: #2b2b2b; padding: 30px; border-radius: 12px; margin: auto; border-top: 5px solid #e10600; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h1 { color: #e10600; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+        p.subtitle { color: #aaa; margin-bottom: 25px; font-style: italic; }
+        .question { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; background: #383838; padding: 10px 15px; border-radius: 6px; }
+        .question span { font-weight: bold; }
+        select { padding: 8px; width: 220px; background: #444; color: white; border: 1px solid #555; border-radius: 4px; cursor: pointer; }
+        select:focus { outline: none; border-color: #e10600; }
+        button { background: #e10600; color: white; border: none; padding: 15px; cursor: pointer; border-radius: 4px; width: 100%; font-size: 1.2em; font-weight: bold; margin-top: 20px; transition: background 0.3s; }
+        button:hover { background: #b80500; }
+        #results { margin-top: 25px; font-size: 1.3em; font-weight: bold; text-align: center; color: #00ff41; }
+        .wrong { border: 1px solid #ff4b4b !important; }
+        .right { border: 1px solid #00ff41 !important; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Round 1: Classic Curves</h1>
-    <p>Match the corner name to the correct Formula One circuit.</p>
+    <h1>Classic Curves</h1>
+    <p class="subtitle">Match the famous corner to its Grand Prix circuit.</p>
+    
     <div id="quiz-form"></div>
-    <button onclick="checkAnswers()">Submit Answers</button>
+    
+    <button id="submit-btn" onclick="checkAnswers()">Submit My Answers</button>
     <div id="results"></div>
 </div>
 
 <script>
-const data = [
-    { corner: "Wall of Champions", circuit: "Gilles-Villeneuve" },
-    { corner: "La Caixa", circuit: "Barcelona-Catalunya" },
-    { corner: "Niki Lauda", circuit: "Red Bull Ring" },
-    { corner: "Tarzan", circuit: "Zandvoort" },
-    { corner: "Lac followed by Pont", circuit: "Paul Ricard" },
-    { corner: "Eau Rouge", circuit: "Spa-Francorchamps" },
-    { corner: "Beau Rivage", circuit: "Monaco" },
-    { corner: "Degner 1", circuit: "Suzuka" },
-    { corner: "Variante Alta", circuit: "Imola" },
-    { corner: "Woodcote", circuit: "Silverstone" },
-    { corner: "Brabham followed by Jones", circuit: "Albert Park" },
-    { corner: "Ascari", circuit: "Monza" },
-    { corner: "Primeira", circuit: "Portimao" },
-    { corner: "Senna S", circuit: "Interlagos" },
-    { corner: "Michael Schumacher S", circuit: "Nürburgring" }
+// The circuit names are now obscured using Base64
+const quizData = [
+    { corner: "Wall of Champions", key: "R2lsbGVzLVZpbGxlbmV1dmU=" },
+    { corner: "La Caixa", key: "QmFyY2Vsb25hLUNhdGFsdW55YQ==" },
+    { corner: "Niki Lauda", key: "UmVkIEJ1bGwgUmluZw==" },
+    { corner: "Tarzan", key: "WmFuZHZvb3J0" },
+    { corner: "Lac followed by Pont", key: "UGF1bCBSaWNhcmQ=" },
+    { corner: "Eau Rouge", key: "U3BhLUZyYW5jb3JjaGFtcHM=" },
+    { corner: "Beau Rivage", key: "TW9uYWNv" },
+    { corner: "Degner 1", key: "U3V6dWth" },
+    { corner: "Variante Alta", key: "SW1vbGE=" },
+    { corner: "Woodcote", key: "U2lsdmVyc3RvbmU=" },
+    { corner: "Brabham followed by Jones", key: "QWxiZXJ0IFBhcms=" },
+    { corner: "Ascari", key: "TW9uemE=" },
+    { corner: "Primeira", key: "UG9ydGltYW8=" },
+    { corner: "Senna S", key: "SW50ZXJsYWdvcw==" },
+    { corner: "Michael Schumacher S", key: "TsO8cmJ1cmdyaW5n" }
 ];
 
-// Shuffle the circuits for the dropdown options
-const circuits = [...data].map(d => d.circuit).sort();
+// List of circuit names for the dropdown (Plain text is fine here as they are just options)
+const circuitOptions = [
+    "Monaco", "Silverstone", "Portimao", "Interlagos", "Barcelona-Catalunya",
+    "Paul Ricard", "Zandvoort", "Monza", "Imola", "Spa-Francorchamps",
+    "Nürburgring", "Albert Park", "Gilles-Villeneuve", "Red Bull Ring", "Suzuka"
+].sort();
 
-const quizForm = document.getElementById('quiz-form');
+const quizContainer = document.getElementById('quiz-form');
 
-data.forEach((item, index) => {
+// Build the quiz
+quizData.forEach((item, index) => {
     const div = document.createElement('div');
     div.className = 'question';
     div.innerHTML = `
-        <span>${index + 1}. ${item.corner}</span>
+        <span>${item.corner}</span>
         <select id="q${index}">
-            <option value="">Select Circuit...</option>
-            ${circuits.map(c => `<option value="${c}">${c}</option>`).join('')}
+            <option value="">Choose...</option>
+            ${circuitOptions.map(c => `<option value="${c}">${c}</option>`).join('')}
         </select>
     `;
-    quizForm.appendChild(div);
+    quizContainer.appendChild(div);
 });
 
 function checkAnswers() {
     let score = 0;
-    data.forEach((item, index) => {
-        const val = document.getElementById(`q${index}`).value;
-        if (val === item.circuit) score++;
+    
+    quizData.forEach((item, index) => {
+        const dropdown = document.getElementById(`q${index}`);
+        const userChoice = dropdown.value;
+        
+        // Convert user selection to Base64 to compare with the key
+        // We use a helper to handle UTF-8 characters like the 'ü' in Nürburgring
+        const encodedChoice = btoa(unescape(encodeURIComponent(userChoice)));
+        
+        if (encodedChoice === item.key) {
+            score++;
+            dropdown.className = 'right';
+        } else {
+            dropdown.className = 'wrong';
+        }
     });
-    document.getElementById('results').innerText = `You got ${score} out of ${data.length} correct!`;
+
+    const resultDiv = document.getElementById('results');
+    resultDiv.innerText = `Final Score: ${score} / ${quizData.length}`;
+    
+    if(score === quizData.length) {
+        resultDiv.style.color = "#00ff41";
+        resultDiv.innerText += " - Perfect Lap!";
+    } else {
+        resultDiv.style.color = "#ff4b4b";
+    }
+    
+    window.scrollTo(0, document.body.scrollHeight);
 }
 </script>
 
